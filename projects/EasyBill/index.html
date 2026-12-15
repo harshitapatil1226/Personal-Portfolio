@@ -1,0 +1,1585 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Billing & Invoice Generator</title>
+
+<!-- PDF Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+
+/* GLOBAL */
+
+*{
+    box-sizing:border-box;
+}
+
+html{
+    scroll-behavior:smooth;
+}
+
+body{
+    margin:0;
+    background:#eef1f5;
+    color:#20252b;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+/* HEADER */
+
+.top{
+    background:#17202a;
+    color:white;
+    padding:20px 30px;
+}
+
+.top h1{
+    margin:0;
+    font-size:25px;
+}
+
+.top p{
+    margin:6px 0 0;
+    color:#cbd2d8;
+    font-size:14px;
+}
+
+/* MAIN */
+
+.wrap{
+    max-width:1250px;
+    margin:22px auto;
+    padding:0 15px;
+}
+
+/* CARD */
+
+.card{
+    background:white;
+    border-radius:10px;
+    padding:20px;
+    margin-bottom:18px;
+    box-shadow:0 3px 15px rgba(0,0,0,0.08);
+}
+
+h2{
+    font-size:18px;
+    margin:0 0 15px;
+    border-bottom:2px solid #17202a;
+    padding-bottom:8px;
+}
+
+/* GRID */
+
+.grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:15px;
+}
+
+.grid3{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+}
+
+/* FORM */
+
+label{
+    display:block;
+    font-weight:bold;
+    font-size:13px;
+    margin-bottom:6px;
+}
+
+input,
+textarea{
+    width:100%;
+    padding:10px;
+    border:1px solid #ccd2d8;
+    border-radius:6px;
+    font-size:14px;
+    outline:none;
+    transition:0.2s;
+}
+
+input:focus,
+textarea:focus{
+    border-color:#17202a;
+    box-shadow:0 0 0 2px rgba(23,32,42,0.08);
+}
+
+textarea{
+    min-height:75px;
+    resize:vertical;
+}
+
+/* TABLE */
+
+.table-wrapper{
+    width:100%;
+    overflow-x:auto;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,
+td{
+    border:1px solid #aaa;
+    padding:8px;
+    font-size:13px;
+}
+
+th{
+    background:#f1f3f5;
+    font-weight:bold;
+}
+
+.item{
+    border:0;
+    width:100%;
+    padding:5px;
+    background:transparent;
+    box-shadow:none;
+}
+
+.item:focus{
+    border:1px solid #aaa;
+    box-shadow:none;
+}
+
+.num{
+    width:80px;
+}
+
+/* BUTTONS */
+
+button{
+    border:0;
+    border-radius:6px;
+    padding:10px 16px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+button:hover{
+    opacity:0.88;
+    transform:translateY(-1px);
+}
+
+button:disabled{
+    opacity:0.6;
+    cursor:wait;
+    transform:none;
+}
+
+.dark{
+    background:#17202a;
+    color:white;
+}
+
+.green{
+    background:#16834b;
+    color:white;
+}
+
+.red{
+    background:#c0392b;
+    color:white;
+}
+
+.gray{
+    background:#e7eaed;
+    color:#20252b;
+}
+
+.actions{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:16px;
+}
+
+/* INVOICE */
+
+.invoice{
+    background:white;
+    padding:25px;
+    box-shadow:0 3px 15px rgba(0,0,0,0.08);
+}
+
+.title{
+    text-align:center;
+    font-size:23px;
+    font-weight:bold;
+    margin-bottom:12px;
+}
+
+.head{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    border:1px solid #222;
+}
+
+.head > div{
+    padding:12px;
+    border-right:1px solid #222;
+}
+
+.head > div:last-child{
+    border:0;
+}
+
+.small{
+    font-size:12px;
+    line-height:1.5;
+}
+
+.bold{
+    font-weight:bold;
+}
+
+.right{
+    text-align:right;
+}
+
+.boxline{
+    border:1px solid #222;
+    border-top:0;
+    padding:9px;
+}
+
+.words{
+    min-height:45px;
+}
+
+.sign{
+    text-align:right;
+    padding:20px 8px 5px;
+}
+
+.invoice table{
+    margin-top:0;
+}
+
+#viewItems td,
+#viewItems th{
+    word-break:break-word;
+}
+
+/* TABLET */
+
+@media(max-width:900px){
+
+    .grid3{
+        grid-template-columns:1fr 1fr;
+    }
+
+    .wrap{
+        padding:0 12px;
+    }
+
+    .invoice{
+        padding:18px;
+    }
+
+}
+
+/* MOBILE */
+
+@media(max-width:600px){
+
+    .top{
+        padding:16px 12px;
+        text-align:center;
+    }
+
+    .top h1{
+        font-size:20px;
+    }
+
+    .top p{
+        font-size:12px;
+    }
+
+    .wrap{
+        width:100%;
+        margin:10px auto;
+        padding:0 8px;
+    }
+
+    .card{
+        padding:14px;
+        margin-bottom:12px;
+        border-radius:8px;
+    }
+
+    h2{
+        font-size:16px;
+        margin-bottom:13px;
+    }
+
+    .grid,
+    .grid3{
+        grid-template-columns:1fr;
+        gap:11px;
+    }
+
+    label{
+        font-size:12px;
+    }
+
+    input,
+    textarea{
+        font-size:14px;
+        padding:11px;
+    }
+
+    textarea{
+        min-height:85px;
+    }
+
+    .actions{
+        flex-direction:column;
+        gap:8px;
+    }
+
+    .actions button{
+        width:100%;
+        padding:12px;
+        font-size:14px;
+    }
+
+    .table-wrapper{
+        overflow-x:auto;
+        -webkit-overflow-scrolling:touch;
+    }
+
+    #editor{
+        min-width:720px;
+    }
+
+    #editor th,
+    #editor td{
+        font-size:12px;
+        padding:6px;
+    }
+
+    #editor input{
+        min-width:95px;
+    }
+
+    #editor .qty,
+    #editor .rate{
+        min-width:70px;
+    }
+
+    .invoice{
+        padding:10px;
+        overflow-x:auto;
+    }
+
+    .title{
+        font-size:19px;
+        margin-bottom:10px;
+    }
+
+    .head{
+        grid-template-columns:1fr;
+    }
+
+    .head > div{
+        border-right:0;
+        border-bottom:1px solid #222;
+    }
+
+    .head > div:last-child{
+        border-bottom:0;
+    }
+
+    .invoice table{
+        min-width:680px;
+    }
+
+    .invoice .small{
+        font-size:11px;
+    }
+
+    .boxline{
+        font-size:12px;
+    }
+
+    .sign{
+        font-size:12px;
+    }
+
+}
+
+/* SMALL MOBILE */
+
+@media(max-width:380px){
+
+    .top h1{
+        font-size:18px;
+    }
+
+    .top p{
+        font-size:11px;
+    }
+
+    .card{
+        padding:11px;
+    }
+
+    h2{
+        font-size:15px;
+    }
+
+    input,
+    textarea{
+        font-size:13px;
+    }
+
+}
+
+/* PRINT */
+
+@media print{
+
+    body{
+        background:#fff;
+    }
+
+    .no-print{
+        display:none !important;
+    }
+
+    .wrap{
+        margin:0;
+        max-width:none;
+        padding:0;
+    }
+
+    .invoice{
+        box-shadow:none;
+        padding:8px;
+        width:100%;
+        overflow:visible;
+    }
+
+    .invoice table{
+        min-width:0 !important;
+    }
+
+    .title{
+        font-size:22px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- HEADER -->
+
+<div class="top no-print">
+
+    <h1>Billing & Invoice Generator</h1>
+
+    <p>
+        Create, calculate and print professional tax invoices
+    </p>
+
+</div>
+
+<div class="wrap">
+
+<!-- SELLER DETAILS -->
+
+<div class="card no-print">
+
+<h2>Seller / Business Details</h2>
+
+<div class="grid">
+
+<div>
+<label>Business Name</label>
+<input id="business" placeholder="Enter business name">
+</div>
+
+<div>
+<label>GSTIN / UIN</label>
+<input id="gstin" placeholder="Enter GSTIN / UIN">
+</div>
+
+<div>
+<label>Business Address</label>
+<textarea id="address" placeholder="Enter business address"></textarea>
+</div>
+
+<div>
+<label>State Name</label>
+<input id="state" placeholder="Enter state">
+</div>
+
+</div>
+
+</div>
+
+<!-- INVOICE DETAILS -->
+
+<div class="card no-print">
+
+<h2>Invoice Details</h2>
+
+<div class="grid3">
+
+<div>
+<label>Invoice Number</label>
+<input id="invno" placeholder="INV-001">
+</div>
+
+<div>
+<label>Invoice Date</label>
+<input id="date" type="date">
+</div>
+
+<div>
+<label>Reference No. & Date</label>
+<input id="reference">
+</div>
+
+<div>
+<label>Delivery Note</label>
+<input id="delivery">
+</div>
+
+<div>
+<label>Payment Terms</label>
+<input id="payment" placeholder="Cash / Online / Credit">
+</div>
+
+<div>
+<label>Buyer's Order No.</label>
+<input id="order">
+</div>
+
+<div>
+<label>Dispatch Document No.</label>
+<input id="dispatch">
+</div>
+
+<div>
+<label>Dispatched Through</label>
+<input id="through">
+</div>
+
+<div>
+<label>Destination</label>
+<input id="destination">
+</div>
+
+</div>
+
+</div>
+
+<!-- BUYER DETAILS -->
+
+<div class="card no-print">
+
+<h2>Buyer (Bill to)</h2>
+
+<div class="grid">
+
+<div>
+<label>Buyer Name</label>
+<input id="buyer" placeholder="Enter buyer name">
+</div>
+
+<div>
+<label>Buyer GSTIN / UIN</label>
+<input id="buyergstin" placeholder="Enter buyer GSTIN">
+</div>
+
+<div>
+<label>Buyer Address</label>
+<textarea id="buyeraddress" placeholder="Enter buyer address"></textarea>
+</div>
+
+<div>
+<label>Buyer State</label>
+<input id="buyerstate" placeholder="Enter buyer state">
+</div>
+
+</div>
+
+</div>
+
+<!-- ITEMS -->
+
+<div class="card no-print">
+
+<h2>Items / Services</h2>
+
+<div class="table-wrapper">
+
+<table id="editor">
+
+<thead>
+<tr>
+<th>No.</th>
+<th>Description of Services</th>
+<th>HSN/SAC</th>
+<th>Quantity</th>
+<th>Rate</th>
+<th>Amount</th>
+<th>Remove</th>
+</tr>
+</thead>
+
+<tbody></tbody>
+
+</table>
+
+</div>
+
+<div class="actions">
+
+<button class="dark" onclick="addItem()">
++ Add Item
+</button>
+
+</div>
+
+<!-- TAX -->
+
+<div class="grid3" style="margin-top:15px">
+
+<div>
+<label>CGST %</label>
+<input id="cgst" type="number" value="9" min="0" step="0.01">
+</div>
+
+<div>
+<label>SGST / UTGST %</label>
+<input id="sgst" type="number" value="9" min="0" step="0.01">
+</div>
+
+<div>
+<label>Other Tax %</label>
+<input id="other" type="number" value="0" min="0" step="0.01">
+</div>
+
+</div>
+
+<div class="actions">
+
+<button class="green" onclick="update()">
+Update Invoice
+</button>
+
+<button class="dark" onclick="window.print()">
+Print / Save PDF
+</button>
+
+<button class="green" id="downloadButton" onclick="downloadPDF()">
+Download PDF
+</button>
+
+<button class="gray" onclick="resetAll()">
+Clear All
+</button>
+
+</div>
+
+</div>
+
+<!-- INVOICE PREVIEW -->
+
+<div class="invoice" id="printArea">
+
+<div class="title">
+Tax Invoice
+</div>
+
+<!-- SELLER + BUYER -->
+
+<div class="head">
+
+<div>
+
+<div class="bold" id="vBusiness"></div>
+
+<div class="small" id="vAddress"></div>
+
+<div class="small">
+GSTIN/UIN:
+<span id="vGstin"></span>
+</div>
+
+<div class="small">
+State Name:
+<span id="vState"></span>
+</div>
+
+<br>
+
+<div class="bold">
+Buyer (Bill to)
+</div>
+
+<div id="vBuyer"></div>
+
+<div class="small" id="vBuyerAddress"></div>
+
+<div class="small">
+GSTIN/UIN:
+<span id="vBuyerGstin"></span>
+</div>
+
+<div class="small">
+State Name:
+<span id="vBuyerState"></span>
+</div>
+
+</div>
+
+<div class="small">
+
+<div>
+<b>Invoice No.:</b>
+<span id="vInvno"></span>
+</div>
+
+<div>
+<b>Dated:</b>
+<span id="vDate"></span>
+</div>
+
+<div>
+<b>Reference No. & Date:</b>
+<span id="vReference"></span>
+</div>
+
+<div>
+<b>Delivery Note:</b>
+<span id="vDelivery"></span>
+</div>
+
+<div>
+<b>Mode/Terms of Payment:</b>
+<span id="vPayment"></span>
+</div>
+
+<div>
+<b>Buyer's Order No.:</b>
+<span id="vOrder"></span>
+</div>
+
+<div>
+<b>Dispatch Doc No.:</b>
+<span id="vDispatch"></span>
+</div>
+
+<div>
+<b>Dispatched through:</b>
+<span id="vThrough"></span>
+</div>
+
+<div>
+<b>Destination:</b>
+<span id="vDestination"></span>
+</div>
+
+</div>
+
+</div>
+
+<!-- ITEMS PREVIEW -->
+
+<div class="table-wrapper">
+
+<table>
+
+<thead>
+
+<tr>
+<th>No.</th>
+<th>Description of Services</th>
+<th>HSN/SAC</th>
+<th>Quantity</th>
+<th>Rate</th>
+<th>Amount</th>
+</tr>
+
+</thead>
+
+<tbody id="viewItems"></tbody>
+
+</table>
+
+</div>
+
+<!-- TAX TOTAL -->
+
+<div class="boxline right">
+
+<div>
+Taxable Amount:
+₹ <span id="vTaxable">0.00</span>
+</div>
+
+<div>
+CGST:
+₹ <span id="vCgst">0.00</span>
+</div>
+
+<div>
+SGST/UTGST:
+₹ <span id="vSgst">0.00</span>
+</div>
+
+<div>
+Other Tax:
+₹ <span id="vOther">0.00</span>
+</div>
+
+<div class="bold">
+Total ₹ <span id="vTotal">0.00</span>
+</div>
+
+</div>
+
+<!-- AMOUNT WORDS -->
+
+<div class="boxline bold">
+Amount Chargeable (in words)
+</div>
+
+<div class="boxline words" id="vWords">
+INR Zero Only
+</div>
+
+<!-- TAX SUMMARY -->
+
+<div class="table-wrapper">
+
+<table>
+
+<thead>
+
+<tr>
+<th>Taxable Value</th>
+<th>CGST Rate</th>
+<th>CGST Amount</th>
+<th>SGST Rate</th>
+<th>SGST Amount</th>
+<th>Total Tax</th>
+</tr>
+
+</thead>
+
+<tbody>
+
+<tr>
+
+<td id="vTaxable2">0.00</td>
+<td id="vCgstRate">9%</td>
+<td id="vCgst2">0.00</td>
+<td id="vSgstRate">9%</td>
+<td id="vSgst2">0.00</td>
+<td id="vTax">0.00</td>
+
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+<!-- TAX WORDS -->
+
+<div class="boxline bold">
+
+Tax Amount (in words):
+<span id="vTaxWords"></span>
+
+</div>
+
+<!-- DECLARATION -->
+
+<div class="boxline small">
+
+<b>Declaration</b>
+
+<br>
+
+We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.
+
+</div>
+
+<!-- SIGNATURE -->
+
+<div class="sign bold">
+
+For
+<span id="vBusiness2"></span>
+
+<br><br>
+
+Authorised Signatory
+
+</div>
+
+<div class="small right">
+This is a Computer Generated Invoice
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+/* SHORTCUT */
+
+const $ = id => document.getElementById(id);
+
+/* MONEY FORMAT */
+
+function money(n){
+
+    return Number(n || 0).toLocaleString(
+        'en-IN',
+        {
+            minimumFractionDigits:2,
+            maximumFractionDigits:2
+        }
+    );
+
+}
+
+/* DATE FORMAT */
+
+function dateFmt(v){
+
+    if(!v){
+        return '';
+    }
+
+    let d = new Date(v + 'T00:00:00');
+
+    return d.toLocaleDateString(
+        'en-GB',
+        {
+            day:'2-digit',
+            month:'short',
+            year:'2-digit'
+        }
+    ).replace(/ /g,'-');
+
+}
+
+/* ADD ITEM */
+
+function addItem(){
+
+    let tb = $('editor').querySelector('tbody');
+
+    let n = tb.rows.length + 1;
+
+    let r = tb.insertRow();
+
+    r.innerHTML = `
+
+        <td>${n}</td>
+
+        <td>
+            <input class="item desc" placeholder="Item / Service">
+        </td>
+
+        <td>
+            <input class="item hsn" placeholder="HSN/SAC">
+        </td>
+
+        <td>
+            <input class="item qty num" type="number" value="1" min="0">
+        </td>
+
+        <td>
+            <input class="item rate num" type="number" value="0" min="0">
+        </td>
+
+        <td class="amt">0.00</td>
+
+        <td>
+            <button class="red" onclick="removeItem(this)">X</button>
+        </td>
+
+    `;
+
+    r.querySelectorAll('input').forEach(input => {
+
+        input.addEventListener('input', update);
+
+    });
+
+    update();
+
+}
+
+/* REMOVE ITEM */
+
+function removeItem(button){
+
+    button.closest('tr').remove();
+
+    renumber();
+
+    update();
+
+}
+
+/* RENUMBER */
+
+function renumber(){
+
+    [...$('editor').querySelector('tbody').rows]
+    .forEach((r,i) => {
+
+        r.cells[0].textContent = i + 1;
+
+    });
+
+}
+
+/* NUMBER TO WORDS */
+
+function words(n){
+
+    n = Math.round(n);
+
+    if(!n){
+        return 'Zero';
+    }
+
+    let ones = [
+        '',
+        'One','Two','Three','Four','Five',
+        'Six','Seven','Eight','Nine','Ten',
+        'Eleven','Twelve','Thirteen','Fourteen',
+        'Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'
+    ];
+
+    let tens = [
+        '',
+        '',
+        'Twenty','Thirty','Forty','Fifty',
+        'Sixty','Seventy','Eighty','Ninety'
+    ];
+
+    function two(x){
+
+        return x < 20
+            ? ones[x]
+            : tens[Math.floor(x / 10)] +
+              (x % 10 ? ' ' + ones[x % 10] : '');
+
+    }
+
+    function three(x){
+
+        return x < 100
+            ? two(x)
+            : ones[Math.floor(x / 100)] + ' Hundred' +
+              (x % 100 ? ' ' + two(x % 100) : '');
+
+    }
+
+    let p = [];
+
+    if(n >= 10000000){
+
+        p.push(three(Math.floor(n / 10000000)) + ' Crore');
+
+        n %= 10000000;
+
+    }
+
+    if(n >= 100000){
+
+        p.push(three(Math.floor(n / 100000)) + ' Lakh');
+
+        n %= 100000;
+
+    }
+
+    if(n >= 1000){
+
+        p.push(three(Math.floor(n / 1000)) + ' Thousand');
+
+        n %= 1000;
+
+    }
+
+    if(n){
+
+        p.push(three(n));
+
+    }
+
+    return p.join(' ');
+
+}
+
+/* UPDATE INVOICE */
+
+function update(){
+
+    let taxable = 0;
+
+    let items = [];
+
+    [...$('editor').querySelector('tbody').rows]
+    .forEach((r,i) => {
+
+        let desc = r.querySelector('.desc').value;
+
+        let hsn = r.querySelector('.hsn').value;
+
+        let q = Math.max(0, Number(r.querySelector('.qty').value) || 0);
+
+        let rate = Math.max(0, Number(r.querySelector('.rate').value) || 0);
+
+        let amount = q * rate;
+
+        r.querySelector('.amt').textContent = money(amount);
+
+        taxable += amount;
+
+        items.push({
+            i:i + 1,
+            desc:desc,
+            hsn:hsn,
+            q:q,
+            rate:rate,
+            amount:amount
+        });
+
+    });
+
+    /* GST */
+
+    let cg = Math.max(0, Number($('cgst').value) || 0);
+
+    let sg = Math.max(0, Number($('sgst').value) || 0);
+
+    let ot = Math.max(0, Number($('other').value) || 0);
+
+    let cga = taxable * cg / 100;
+
+    let sga = taxable * sg / 100;
+
+    let ota = taxable * ot / 100;
+
+    let total = taxable + cga + sga + ota;
+
+    /* SELLER */
+
+    $('vBusiness').textContent = $('business').value;
+
+    $('vBusiness2').textContent = $('business').value;
+
+    $('vGstin').textContent = $('gstin').value;
+
+    $('vState').textContent = $('state').value;
+
+    $('vAddress').textContent = $('address').value;
+
+    /* BUYER */
+
+    $('vBuyer').textContent = $('buyer').value;
+
+    $('vBuyerGstin').textContent = $('buyergstin').value;
+
+    $('vBuyerState').textContent = $('buyerstate').value;
+
+    $('vBuyerAddress').textContent = $('buyeraddress').value;
+
+    /* INVOICE DETAILS */
+
+    $('vInvno').textContent = $('invno').value;
+
+    $('vDate').textContent = dateFmt($('date').value);
+
+    $('vReference').textContent = $('reference').value;
+
+    $('vDelivery').textContent = $('delivery').value;
+
+    $('vPayment').textContent = $('payment').value;
+
+    $('vOrder').textContent = $('order').value;
+
+    $('vDispatch').textContent = $('dispatch').value;
+
+    $('vThrough').textContent = $('through').value;
+
+    $('vDestination').textContent = $('destination').value;
+
+    /* ITEMS PREVIEW - SAFE TEXT */
+
+    const view = $('viewItems');
+
+    view.replaceChildren();
+
+    items.forEach(x => {
+
+        const tr = document.createElement('tr');
+
+        [
+            x.i,
+            x.desc,
+            x.hsn,
+            x.q,
+            money(x.rate),
+            money(x.amount)
+        ].forEach(value => {
+
+            const td = document.createElement('td');
+
+            td.textContent = value;
+
+            tr.appendChild(td);
+
+        });
+
+        view.appendChild(tr);
+
+    });
+
+    /* TAX */
+
+    $('vTaxable').textContent = money(taxable);
+
+    $('vTaxable2').textContent = money(taxable);
+
+    $('vCgst').textContent = money(cga);
+
+    $('vSgst').textContent = money(sga);
+
+    $('vOther').textContent = money(ota);
+
+    $('vTotal').textContent = money(total);
+
+    /* AMOUNT WORDS */
+
+    $('vWords').textContent = 'INR ' + words(total) + ' Only';
+
+    /* TAX SUMMARY */
+
+    $('vCgstRate').textContent = cg + '%';
+
+    $('vCgst2').textContent = money(cga);
+
+    $('vSgstRate').textContent = sg + '%';
+
+    $('vSgst2').textContent = money(sga);
+
+    let totalTax = cga + sga + ota;
+
+    $('vTax').textContent = money(totalTax);
+
+    $('vTaxWords').textContent = 'INR ' + words(totalTax) + ' Only';
+
+}
+
+/* =====================================================
+   DOWNLOAD PDF
+===================================================== */
+
+async function downloadPDF(){
+
+    const button = $('downloadButton');
+
+    try{
+
+        if(!window.html2canvas || !window.jspdf){
+
+            throw new Error("PDF libraries could not load. Check your internet connection.");
+
+        }
+
+        update();
+
+        button.disabled = true;
+
+        button.textContent = "Generating PDF...";
+
+        const invoice = $('printArea');
+
+        const canvas = await html2canvas(invoice, {
+
+            scale:2,
+
+            useCORS:true,
+
+            backgroundColor:"#ffffff",
+
+            logging:false,
+
+            windowWidth:Math.max(
+                document.documentElement.clientWidth,
+                invoice.scrollWidth
+            ),
+
+            onclone:function(clonedDoc){
+
+                const clonedInvoice =
+                    clonedDoc.getElementById('printArea');
+
+                clonedInvoice.style.width = '100%';
+
+                clonedInvoice.style.overflow = 'visible';
+
+                clonedInvoice.querySelectorAll('.table-wrapper')
+                .forEach(el => {
+
+                    el.style.overflow = 'visible';
+
+                });
+
+                clonedInvoice.querySelectorAll('table')
+                .forEach(el => {
+
+                    el.style.minWidth = '0';
+
+                });
+
+            }
+
+        });
+
+        const {jsPDF} = window.jspdf;
+
+        const pdf = new jsPDF({
+
+            orientation:'portrait',
+
+            unit:'mm',
+
+            format:'a4'
+
+        });
+
+        const pageWidth = 210;
+
+        const pageHeight = 297;
+
+        const margin = 10;
+
+        const contentWidth = pageWidth - margin * 2;
+
+        const contentHeight = pageHeight - margin * 2;
+
+        const pxPerMm = canvas.width / contentWidth;
+
+        const pageHeightPx = Math.floor(
+            contentHeight * pxPerMm
+        );
+
+        let position = 0;
+
+        let pageNumber = 0;
+
+        while(position < canvas.height){
+
+            const remainingHeight = canvas.height - position;
+
+            const currentHeight = Math.min(
+                pageHeightPx,
+                remainingHeight
+            );
+
+            const pageCanvas = document.createElement('canvas');
+
+            pageCanvas.width = canvas.width;
+
+            pageCanvas.height = currentHeight;
+
+            const ctx = pageCanvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+
+            ctx.fillRect(
+                0,
+                0,
+                pageCanvas.width,
+                pageCanvas.height
+            );
+
+            ctx.drawImage(
+
+                canvas,
+
+                0,
+                position,
+
+                canvas.width,
+                currentHeight,
+
+                0,
+                0,
+
+                canvas.width,
+                currentHeight
+
+            );
+
+            const imageData = pageCanvas.toDataURL(
+                'image/jpeg',
+                0.95
+            );
+
+            if(pageNumber > 0){
+
+                pdf.addPage();
+
+            }
+
+            const imageHeight = currentHeight / pxPerMm;
+
+            pdf.addImage(
+
+                imageData,
+
+                'JPEG',
+
+                margin,
+                margin,
+
+                contentWidth,
+                imageHeight
+
+            );
+
+            position += currentHeight;
+
+            pageNumber++;
+
+        }
+
+        let invoiceNumber = $('invno').value.trim();
+
+        if(!invoiceNumber){
+
+            invoiceNumber = 'Invoice';
+
+        }
+
+        const safeName = invoiceNumber.replace(
+            /[^a-zA-Z0-9_-]/g,
+            '_'
+        );
+
+        pdf.save(safeName + '.pdf');
+
+    }
+
+    catch(error){
+
+        console.error('PDF Error:',error);
+
+        alert(
+            'Unable to generate PDF. Please check your internet connection and try again.'
+        );
+
+    }
+
+    finally{
+
+        button.disabled = false;
+
+        button.textContent = 'Download PDF';
+
+    }
+
+}
+
+/* RESET */
+
+function resetAll(){
+
+    location.reload();
+
+}
+
+/* LIVE UPDATE */
+
+[
+
+    'business',
+    'gstin',
+    'address',
+    'state',
+
+    'invno',
+    'date',
+    'reference',
+    'delivery',
+    'payment',
+    'order',
+    'dispatch',
+    'through',
+    'destination',
+
+    'buyer',
+    'buyergstin',
+    'buyeraddress',
+    'buyerstate',
+
+    'cgst',
+    'sgst',
+    'other'
+
+].forEach(id => {
+
+    $(id).addEventListener('input', update);
+
+});
+
+/* DEFAULT ITEM */
+
+addItem();
+
+/* DEFAULT GST */
+
+$('cgst').value = 9;
+
+$('sgst').value = 9;
+
+$('other').value = 0;
+
+/* INITIAL UPDATE */
+
+update();
+
+</script>
+
+</body>
+</html>
